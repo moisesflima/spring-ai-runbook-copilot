@@ -19,7 +19,7 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
         <!-- Spring Boot 3.3.x -->
-        <spring-boot.version>3.3.2</spring-boot.version>
+        <spring-boot.version>4.2.1</spring-boot.version>
         <spring-ai.version>1.0.0-M3</spring-ai.version>
 
         <!-- Database -->
