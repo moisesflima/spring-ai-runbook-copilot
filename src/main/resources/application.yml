@@ -1,0 +1,70 @@
+spring:
+  application:
+    name: runbook-copilot
+  datasource:
+    url: jdbc:postgresql://localhost:5435/runbook_db
+    username: ${DB_USERNAME:runbook_user}
+    password: ${DB_PASSWORD:runbook_pass}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+    show-sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  ai:
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      chat-model: ${OLLAMA_CHAT_MODEL:llama3.1}
+      embedding-model: ${OLLAMA_EMBEDDING_MODEL:nomic-embed-text}
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      chat-model: ${OPENAI_CHAT_MODEL:gpt-4o-mini}
+      embedding-model: ${OPENAI_EMBEDDING_MODEL:text-embedding-3-small}
+    vectorstore:
+      pgvector:
+        index-type: hnsw
+        distance-type: cosine
+        dimensions: 1536
+
+server:
+  port: 8085
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+runbook:
+  retrieval:
+    top-k: 5
+    min-similarity: 0.7
+    max-context-tokens: 4000
+  assistant:
+    default-namespace: "incidents"
+    max-tokens: 2000
+    temperature: 0.1
+
+logging:
+  level:
+    com.example: DEBUG
+    org.springframework.ai: DEBUG
+    org.springframework.security: DEBUG
+  pattern:
+    correlation: "[%X{traceId:-} %X{spanId:-}] "
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} ${LOG_LEVEL_PATTERN:-%5p} %X{traceId:-} %X{spanId:-} [%t] %c{1.} - %m%n"
