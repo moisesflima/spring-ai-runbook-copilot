@@ -1,0 +1,88 @@
+version: '3.8'
+
+services:
+  # PostgreSQL with pgvector for runbook copilot
+  runbook-db:
+    image: pgvector/pgvector:pg16
+    container_name: runbook-db
+    ports:
+      - "5435:5432"
+    environment:
+      POSTGRES_DB: runbook_db
+      POSTGRES_USER: runbook_user
+      POSTGRES_PASSWORD: runbook_pass
+    volumes:
+      - runbook-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U runbook_user -d runbook_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - runbook-network
+
+  # Ollama for local LLM (optional - requires GPU for good performance)
+  ollama:
+    image: ollama/ollama:latest
+    container_name: runbook-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    environment:
+      - OLLAMA_MODELS=/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    networks:
+      - runbook-network
+    profiles:
+      - gpu
+
+  # Prometheus for metrics
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: runbook-prometheus
+    ports:
+      - "9091:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    networks:
+      - runbook-network
+
+  # Grafana for dashboards
+  grafana:
+    image: grafana/grafana:10.4.0
+    container_name: runbook-grafana
+    ports:
+      - "3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./grafana/datasources:/etc/grafana/provisioning/datasources
+    depends_on:
+      - prometheus
+    networks:
+      - runbook-network
+
+networks:
+  runbook-network:
+    driver: bridge
+
+volumes:
+  runbook-db-data:
+  ollama-data:
+  prometheus-data:
+  grafana-data:

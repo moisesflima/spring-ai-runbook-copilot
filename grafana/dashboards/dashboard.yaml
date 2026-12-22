@@ -1,0 +1,69 @@
+{
+  "dashboard": {
+    "title": "Runbook Copilot Overview",
+    "tags": ["runbook", "ai", "rag"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "title": "Chat Requests Rate",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "rate(http_server_requests_seconds_count{uri=\"/api/chat\",method=\"POST\"}[5m])",
+            "legendFormat": "{{service}}"
+          }
+        ]
+      },
+      {
+        "title": "Ingestion Jobs",
+        "type": "stat",
+        "gridPos": {"x": 12, "y": 0, "w": 6, "h": 4},
+        "targets": [
+          {
+            "expr": "runbook_ingestion_total",
+            "legendFormat": "Total Ingestions"
+          }
+        ]
+      },
+      {
+        "title": "Remediation Proposals",
+        "type": "stat",
+        "gridPos": {"x": 18, "y": 0, "w": 6, "h": 4},
+        "targets": [
+          {
+            "expr": "runbook_proposals_total",
+            "legendFormat": "Total Proposals"
+          }
+        ]
+      },
+      {
+        "title": "Retrieval Latency",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(runbook_retrieval_duration_seconds_bucket[5m]))",
+            "legendFormat": "p95"
+          }
+        ]
+      },
+      {
+        "title": "Confidence Policy Distribution",
+        "type": "piechart",
+        "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "sum by (policy) (runbook_confidence_policy_total)",
+            "legendFormat": "{{policy}}"
+          }
+        ]
+      }
+    ],
+    "time": {
+      "from": "now-1h",
+      "to": "now"
+    },
+    "refresh": "10s"
+  }
+}
